@@ -7,6 +7,14 @@ def _message(appointment_id, status, reason):
     return f"{appointment_id} -> {status} | Reason: {reason}"
 
 
+def _copy_appointment(appointment):
+    """Copy an appointment and its tests list."""
+    copied = appointment.copy()
+    if type(copied.get("tests")) is list:
+        copied["tests"] = copied["tests"][:]
+    return copied
+
+
 def process_appointment(appointment_id, appointments, patients, doctors, test_prices, config=CLINIC_CONFIG, processed_ids=None):
     """Process an appointment found by ID and return updated processed IDs."""
     if processed_ids is None:
@@ -57,28 +65,17 @@ def cancel_appointment(appointment_id, appointments, patients, doctors, test_pri
             valid, reason = validate_appointment(item, patients, doctors, test_prices, False)
             if not valid:
                 result = _message(str(appointment_id), "REJECTED", reason)
-                copied = item.copy()
-                if type(copied.get("tests")) is list:
-                    copied["tests"] = copied["tests"][:]
-                updated.append(copied)
+                updated.append(_copy_appointment(item))
             elif item["status"] != "pending":
                 result = _message(str(appointment_id), "REJECTED", f"Only pending appointments can be cancelled (current status: {item['status']})")
-                copied = item.copy()
-                if type(copied.get("tests")) is list:
-                    copied["tests"] = copied["tests"][:]
-                updated.append(copied)
+                updated.append(_copy_appointment(item))
             else:
-                changed = item.copy()
-                if type(changed.get("tests")) is list:
-                    changed["tests"] = changed["tests"][:]
+                changed = _copy_appointment(item)
                 changed["status"] = "cancelled"
                 updated.append(changed)
                 result = _message(str(appointment_id), "CANCELLED", "Appointment cancelled")
         elif type(item) is dict:
-            copied = item.copy()
-            if type(copied.get("tests")) is list:
-                copied["tests"] = copied["tests"][:]
-            updated.append(copied)
+            updated.append(_copy_appointment(item))
         else:
             updated.append(item)
     return result, updated

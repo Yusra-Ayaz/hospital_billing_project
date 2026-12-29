@@ -1,16 +1,6 @@
-from billing import calculate_bill, calculate_test_charges
+from billing import _cents, _dollars, calculate_bill, calculate_test_charges
 from data import CLINIC_CONFIG, appointments as DEFAULT_APPOINTMENTS, doctors as DEFAULT_DOCTORS, patients as DEFAULT_PATIENTS, test_prices as DEFAULT_TEST_PRICES
 from validators import validate_appointment
-
-
-def _cents(amount):
-    """Convert a dollar float to integer cents."""
-    return int(round(amount * 100 + 1e-9))
-
-
-def _dollars(amount):
-    """Convert integer cents to a dollar float."""
-    return amount / 100.0
 
 
 def _records(rows, patients, doctors, prices):
@@ -63,10 +53,9 @@ def generate_doctor_report(appointments=DEFAULT_APPOINTMENTS, doctors=DEFAULT_DO
             if bill is not None:
                 revenue = _cents(bill["total"]) + _cents(bill["insurance_coverage"]["total"])
                 entry["revenue"] = _dollars(_cents(entry["revenue"]) + revenue)
-                entry["average_bill"] = _dollars(_cents(entry["average_bill"]) + revenue)
     for entry in report.values():
         if entry["completed"]:
-            total_cents = _cents(entry["average_bill"])
+            total_cents = _cents(entry["revenue"])
             entry["average_bill"] = _dollars((total_cents * 2 + entry["completed"]) // (2 * entry["completed"]))
     specialization_counts = {}
     for doctor_id, doctor in doctors.items():

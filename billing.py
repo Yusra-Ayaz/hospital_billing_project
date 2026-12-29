@@ -1,0 +1,80 @@
+from data import CLINIC_CONFIG
+
+
+def _amount(value):
+    """Return a valid non-negative monetary amount, or None."""
+    if type(value) not in (int, float) or type(value) is bool or value != value or value < 0 or value >= float("inf"):
+        return None
+    return round(float(value), 2)
+
+
+def _rate(value):
+    """Return a valid percentage, or None."""
+    if type(value) not in (int, float) or type(value) is bool or value != value or not 0 <= value <= 100:
+        return None
+    return float(value)
+
+
+def calculate_total(*charges):
+    """Add valid amounts, returning None if any amount is invalid."""
+    amounts = [_amount(charge) for charge in charges]
+    if any(amount is None for amount in amounts):
+        return None
+    return round(sum(amounts), 2)
+
+
+def calculate_test_charges(tests, test_prices):
+    """Add recognized test prices safely."""
+    if type(tests) is not list or type(test_prices) is not dict:
+        return None
+    prices = []
+    for test in tests:
+        if not isinstance(test, str) or test not in test_prices:
+            return None
+        price = _amount(test_prices[test])
+        if price is None:
+            return None
+        prices.append(price)
+    return round(sum(prices), 2)
+
+
+def calculate_insurance_coverage(consultation_fee, test_charges, config):
+    """Return insurance coverage by charge type, or None for invalid data."""
+    consultation, tests = _amount(consultation_fee), _amount(test_charges)
+    settings = config if type(config) is dict else None
+    if consultation is None or tests is None or settings is None:
+        return None
+    rates = [_rate(settings.get("consultation_cover")), _rate(settings.get("test_cover"))]
+    if any(rate is None for rate in rates):
+        return None
+    consult_covered = round(consultation * rates[0] / 100, 2)
+    tests_covered = round(tests * rates[1] / 100, 2)
+    return {"consultation": consult_covered, "tests": tests_covered, "total": round(consult_covered + tests_covered, 2)}
+
+
+def calculate_bill(consultation_fee, test_charges=0.0, config=CLINIC_CONFIG, **options):
+    """Calculate a bill using dollar amounts and safe validation."""
+    consultation, tests = _amount(consultation_fee), _amount(test_charges)
+    if consultation is None or tests is None or type(config) is not dict:
+        return None
+    for key in ("insurance", "senior_discount", "include_tests"):
+        if key in options and type(options[key]) is not bool:
+            return None
+    include_tests = options.get("include_tests", True)
+    if not include_tests:
+        tests = 0.0
+    insurance = options.get("insurance", False)
+    senior = options.get("senior_discount", False)
+    coverage = calculate_insurance_coverage(consultation, tests, config) if insurance else {"consultation": 0.0, "tests": 0.0, "total": 0.0}
+    discount_rate, tax_rate = _rate(config.get("senior_discount")), _rate(config.get("tax_rate"))
+    if coverage is None or discount_rate is None or tax_rate is None:
+        return None
+    subtotal = round(consultation + tests, 2)
+    after_insurance = round(max(0.0, subtotal - coverage["total"]), 2)
+    discount = round(after_insurance * discount_rate / 100, 2) if senior else 0.0
+    taxable = round(max(0.0, after_insurance - discount), 2)
+    tax = round(taxable * tax_rate / 100, 2)
+    return {"consultation_fee": consultation, "test_charges": tests, "subtotal": subtotal,
+            "insurance_coverage": coverage, "senior_discount": discount,
+            "taxable_amount": taxable, "tax": tax, "total": round(taxable + tax, 2),
+            "currency": config.get("currency", CLINIC_CONFIG["currency"])}

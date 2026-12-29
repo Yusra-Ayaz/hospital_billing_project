@@ -1,0 +1,41 @@
+Processing appointments
+A001 -> BILLED | Total: $5250.00
+A002 -> BILLED | Total: $2000.00
+A003 -> REJECTED | Reason: Appointment is cancelled
+A004 -> BILLED | Total: $5850.00
+A005 -> REJECTED | Reason: Patient P999 does not exist
+A006 -> CANCELLED | Reason: Appointment cancelled
+Doctor report
+Dr. Hassan (D001): appointments 2, completed 2, cancelled 0, revenue $13350.00, average $6675.00
+Dr. Sara (D002): appointments 1, completed 0, cancelled 1, revenue $0.00, average $0.00
+Dr. Ahmed (D003): appointments 1, completed 1, cancelled 0, revenue $2000.00, average $2000.00
+Most requested doctor: Dr. Hassan (D001)
+Most requested specialization: Cardiology
+Doctors by revenue: Dr. Hassan (D001), Dr. Ahmed (D003), Dr. Sara (D002)
+Patient report
+Ali Khan (P001): appointments 1, completed 1, cancelled 0, charges $7500.00, insurance $2250.00, paid $5250.00
+Ahmed Raza (P002): appointments 1, completed 1, cancelled 0, charges $2000.00, insurance $0.00, paid $2000.00
+Sara Ahmed (P003): appointments 1, completed 0, cancelled 1, charges $0.00, insurance $0.00, paid $0.00
+Usman Ali (P004): appointments 1, completed 1, cancelled 0, charges $6500.00, insurance $0.00, paid $5850.00
+Patients by spending: Usman Ali (P004), Ali Khan (P001), Ahmed Raza (P002), Sara Ahmed (P003)
+Highest spender: Usman Ali (P004)
+Most appointments: Ali Khan (P001), Ahmed Raza (P002), Sara Ahmed (P003), Usman Ali (P004)
+No completed appointment: Sara Ahmed (P003)
+Insured: Ali Khan (P001), Sara Ahmed (P003)
+Seniors: Usman Ali (P004)
+==========================================
+CLINIC DASHBOARD
+==========================================
+Total Patients: 4
+Total Doctors: 3
+Total Appointments: 4
+Completed: 3
+Cancelled: 1
+Pending: 0
+Total Consultation Revenue: $12000.00
+Total Test Revenue: $4000.00
+Total Insurance Coverage: $2250.00
+Total Patient Revenue: $13100.00
+Most Requested Specialization: Cardiology
+Highest Spending Patient: Usman Ali (P004)
+==========================================

@@ -1,4 +1,6 @@
 from copy import deepcopy
+from contextlib import redirect_stdout
+from io import StringIO
 from appointments import cancel_appointment, process_appointment
 from billing import calculate_bill, calculate_test_charges, calculate_total
 from data import CLINIC_CONFIG, appointments, doctors, patients, test_prices
@@ -275,6 +277,46 @@ def test_patient_report_exact():
     assert generate_patient_report(appointments, patients, doctors, test_prices)["patients"]["P001"] == {"appointments": 1, "completed": 1, "cancelled": 0, "total_charges": 7500.0, "insurance_coverage": 2250.0, "patient_paid": 5250.0}
 
 
+def test_doctor_without_name_through_main():
+    local = deepcopy(doctors)
+    del local["D001"]["name"]
+    output = StringIO()
+    with redirect_stdout(output):
+        main(doctor_data=local)
+    assert "D001 (D001)" in output.getvalue()
+
+
+def test_patient_without_name_through_main():
+    local = deepcopy(patients)
+    del local["P001"]["name"]
+    output = StringIO()
+    with redirect_stdout(output):
+        main(patient_data=local)
+    assert "P001 (P001)" in output.getvalue()
+
+
+def test_processed_ids_list_and_tuple():
+    for processed in (["prior"], ("prior",)):
+        message, updated = process_appointment("T1", [sample()], patients, doctors, test_prices, processed_ids=processed)
+        assert message == "T1 -> BILLED | Total: $4000.00"
+        assert updated == {"prior", "T1"}
+
+
+def test_processed_ids_invalid():
+    message, updated = process_appointment("T1", [sample()], patients, doctors, test_prices, processed_ids="prior")
+    assert message == "T1 -> REJECTED | Reason: Processed IDs must be None, a set, list, or tuple"
+    assert updated == set()
+    message, updated = process_appointment("T1", [sample()], patients, doctors, test_prices, processed_ids=[[]])
+    assert message == "T1 -> REJECTED | Reason: Processed IDs must contain hashable IDs"
+    assert updated == set()
+
+
+def test_custom_rate_precision():
+    config = {"consultation_cover": 0, "test_cover": 0, "senior_discount": 0, "tax_rate": 12.5}
+    bill = calculate_bill(0.04, 0, config)
+    assert bill["tax"] == 0.01 and bill["total"] == 0.05
+
+
 def test_dashboard_totals_exact():
     report = generate_clinic_report()
     assert (report["total_patients"], report["total_doctors"], report["total_appointments"], report["completed"], report["cancelled"], report["pending"]) == (4, 3, 4, 3, 1, 0)
@@ -303,6 +345,8 @@ def run_tests():
         test_age_exactly_60_exact, test_insured_patients_list_exact, test_senior_patients_list_exact,
         test_no_completed_list_exact, test_most_appointments_list_exact, test_doctor_report_exact,
         test_patient_report_exact, test_dashboard_totals_exact,
+        test_doctor_without_name_through_main, test_patient_without_name_through_main,
+        test_processed_ids_list_and_tuple, test_processed_ids_invalid, test_custom_rate_precision,
     ]
     failed = 0
     for test in tests:

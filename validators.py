@@ -12,7 +12,7 @@ def validate_appointment(appointment, patients, doctors, test_prices, check_doct
         return False, "patient ID is missing or invalid"
     if not isinstance(doctor_id, str) or not doctor_id.strip():
         return False, "doctor ID is missing or invalid"
-    if status not in ("completed", "cancelled", "pending") or not isinstance(status, str):
+    if not isinstance(status, str) or status not in ("completed", "cancelled", "pending"):
         return False, "status must be completed, cancelled, or pending"
     if type(tests) is not list:
         return False, "tests must be a list"
@@ -23,10 +23,8 @@ def validate_appointment(appointment, patients, doctors, test_prices, check_doct
     patient = patients.get(patient_id)
     if type(patient) is not dict:
         return False, f"Patient {patient_id} does not exist"
-    if any(key not in patient for key in ("name", "age", "city", "insurance")):
+    if any(key not in patient for key in ("age", "city", "insurance")):
         return False, "patient record is missing a required field"
-    if not isinstance(patient["name"], str) or not patient["name"].strip():
-        return False, "patient name is invalid"
     if type(patient["age"]) is not int or not 0 <= patient["age"] <= 120:
         return False, "patient age must be an integer from 0 to 120"
     if not isinstance(patient["city"], str) or not patient["city"].strip():
@@ -36,10 +34,8 @@ def validate_appointment(appointment, patients, doctors, test_prices, check_doct
     doctor = doctors.get(doctor_id)
     if type(doctor) is not dict:
         return False, f"Doctor {doctor_id} does not exist"
-    if any(key not in doctor for key in ("name", "specialization", "fee", "available")):
+    if any(key not in doctor for key in ("specialization", "fee", "available")):
         return False, "doctor record is missing a required field"
-    if not isinstance(doctor["name"], str) or not doctor["name"].strip():
-        return False, "doctor name is invalid"
     if not isinstance(doctor["specialization"], str) or not doctor["specialization"].strip():
         return False, "doctor specialization is invalid"
     fee = doctor["fee"]

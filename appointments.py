@@ -9,7 +9,15 @@ def _message(appointment_id, status, reason):
 
 def process_appointment(appointment_id, appointments, patients, doctors, test_prices, config=CLINIC_CONFIG, processed_ids=None):
     """Process an appointment found by ID and return updated processed IDs."""
-    seen = set() if processed_ids is None else (set(processed_ids) if type(processed_ids) is set else set())
+    if processed_ids is None:
+        seen = set()
+    elif type(processed_ids) in (set, list, tuple):
+        try:
+            seen = set(processed_ids)
+        except TypeError:
+            return _message(str(appointment_id), "REJECTED", "Processed IDs must contain hashable IDs"), set()
+    else:
+        return _message(str(appointment_id), "REJECTED", "Processed IDs must be None, a set, list, or tuple"), set()
     if not isinstance(appointment_id, str) or type(appointments) is not list:
         return _message(str(appointment_id), "REJECTED", "Invalid appointment ID or appointments list"), seen
     appointment = next((item for item in appointments if type(item) is dict and item.get("appointment_id") == appointment_id), None)

@@ -1,6 +1,6 @@
 # Hospital Appointment & Billing System
 
-This project uses plain Python functions and dictionaries to validate appointments, calculate bills, and create reports. Appointment dictionaries contain `appointment_id`, `patient_id`, `doctor_id`, `status`, and `tests`. Doctor fees and test prices are dollar amounts; calculations round to two decimal places and return money as floats.
+This project uses plain Python functions and dictionaries to validate appointments, calculate bills, and create reports. Appointment dictionaries contain `appointment_id`, `patient_id`, `doctor_id`, `status`, and `tests`. Doctor fees and test prices are dollar amounts. Billing and report sums use integer cents internally with half-up rounding, while inputs and returned money remain dollar floats.
 
 ## Files
 
@@ -19,11 +19,11 @@ python3 tests.py
 python3 main.py
 ```
 
-`process_appointment(appointment_id, appointments, ..., processed_ids=None)` looks up an appointment by ID and returns a message plus a new processed ID set. Omitting `processed_ids` starts with an empty set. `cancel_appointment(appointment_id, appointments, ...)` returns a message and a new appointment list.
+`process_appointment(appointment_id, appointments, ..., processed_ids=None)` looks up an appointment by ID and returns a message plus a new processed ID set. `processed_ids` accepts `None`, a set, list, or tuple; the accepted collection is copied, and invalid types or unhashable IDs are rejected safely. `cancel_appointment(appointment_id, appointments, ...)` returns a message and a new appointment list. Records without a `name` display their ID in reports.
 
 Invalid monetary amounts, rates, test lists, or prices return `None` from billing helpers. Insurance and availability fields must be actual booleans.
 
-Run `python3 tests.py` to execute 54 individual test cases covering validation, billing, processing, cancellation, reports, input preservation, and malformed data.
+Run `python3 tests.py` to execute 59 individual test cases covering validation, billing precision, processing, cancellation, reports, input preservation, missing names, and malformed data.
 
 ## LEGB scope notes
 

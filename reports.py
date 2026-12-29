@@ -3,6 +3,16 @@ from data import CLINIC_CONFIG, appointments as DEFAULT_APPOINTMENTS, doctors as
 from validators import validate_appointment
 
 
+def _cents(amount):
+    """Convert a dollar float to integer cents."""
+    return int(round(amount * 100 + 1e-9))
+
+
+def _dollars(amount):
+    """Convert integer cents to a dollar float."""
+    return amount / 100.0
+
+
 def _records(rows, patients, doctors, prices):
     """Return valid rows with unique string IDs."""
     if type(rows) is not list or type(patients) is not dict or type(doctors) is not dict or type(prices) is not dict:
@@ -51,12 +61,13 @@ def generate_doctor_report(appointments=DEFAULT_APPOINTMENTS, doctors=DEFAULT_DO
             entry["completed"] += 1
             bill = _bill(row, patients, doctors, test_prices, config)
             if bill is not None:
-                revenue = bill["total"] + bill["insurance_coverage"]["total"]
-                entry["revenue"] = round(entry["revenue"] + revenue, 2)
-                entry["average_bill"] = round(entry["average_bill"] + revenue, 2)
+                revenue = _cents(bill["total"]) + _cents(bill["insurance_coverage"]["total"])
+                entry["revenue"] = _dollars(_cents(entry["revenue"]) + revenue)
+                entry["average_bill"] = _dollars(_cents(entry["average_bill"]) + revenue)
     for entry in report.values():
         if entry["completed"]:
-            entry["average_bill"] = round(entry["average_bill"] / entry["completed"], 2)
+            total_cents = _cents(entry["average_bill"])
+            entry["average_bill"] = _dollars((total_cents * 2 + entry["completed"]) // (2 * entry["completed"]))
     specialization_counts = {}
     for doctor_id, doctor in doctors.items():
         if type(doctor) is dict and isinstance(doctor.get("specialization"), str):
@@ -83,9 +94,9 @@ def generate_patient_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_
             bill = _bill(row, patients, doctors, test_prices, settings)
             if bill is not None:
                 entry["completed"] += 1
-                entry["total_charges"] = round(entry["total_charges"] + bill["subtotal"], 2)
-                entry["insurance_coverage"] = round(entry["insurance_coverage"] + bill["insurance_coverage"]["total"], 2)
-                entry["patient_paid"] = round(entry["patient_paid"] + bill["total"], 2)
+                entry["total_charges"] = _dollars(_cents(entry["total_charges"]) + _cents(bill["subtotal"]))
+                entry["insurance_coverage"] = _dollars(_cents(entry["insurance_coverage"]) + _cents(bill["insurance_coverage"]["total"]))
+                entry["patient_paid"] = _dollars(_cents(entry["patient_paid"]) + _cents(bill["total"]))
     max_count = max((item["appointments"] for item in report.values()), default=0)
     age = settings.get("senior_age", CLINIC_CONFIG["senior_age"])
     return {"patients": report, "highest_spender": _top({key: value["patient_paid"] for key, value in report.items()}),
@@ -110,9 +121,9 @@ def generate_clinic_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_P
     return {"total_patients": len(patients), "total_doctors": len(doctors), "total_appointments": len(records),
             "completed": sum(row["status"] == "completed" for row in records), "cancelled": sum(row["status"] == "cancelled" for row in records),
             "pending": sum(row["status"] == "pending" for row in records),
-            "consultation_revenue": round(sum(bill["consultation_fee"] for bill in bills), 2),
-            "test_revenue": round(sum(bill["test_charges"] for bill in bills), 2),
-            "insurance_coverage": round(sum(bill["insurance_coverage"]["total"] for bill in bills), 2),
-            "patient_revenue": round(sum(bill["total"] for bill in bills), 2),
+            "consultation_revenue": _dollars(sum(_cents(bill["consultation_fee"]) for bill in bills)),
+            "test_revenue": _dollars(sum(_cents(bill["test_charges"]) for bill in bills)),
+            "insurance_coverage": _dollars(sum(_cents(bill["insurance_coverage"]["total"]) for bill in bills)),
+            "patient_revenue": _dollars(sum(_cents(bill["total"]) for bill in bills)),
             "most_requested_specialization": doc_report["most_requested_specialization"],
             "highest_spending_patient": patient_report["highest_spender"], "currency": settings.get("currency", CLINIC_CONFIG["currency"])}

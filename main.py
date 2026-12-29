@@ -35,25 +35,25 @@ def main(appointment_data=None, patient_data=None, doctor_data=None, price_data=
         doctor = doctor_rows.get(doctor_id) if type(doctor_rows) is dict else None
         name = doctor.get("name", doctor_id) if type(doctor) is dict else doctor_id
         print(f"{name} ({doctor_id}): appointments {info['appointments']}, completed {info['completed']}, cancelled {info['cancelled']}, revenue ${info['revenue']:.2f}, average ${info['average_bill']:.2f}")
-    print(f"Most requested doctor: {_display([doctor_rows[item]['name'] + ' (' + item + ')' for item in doctors_report['most_requested_doctor'] if type(doctor_rows.get(item)) is dict])}")
+    print(f"Most requested doctor: {_display([doctor_rows[item].get('name', item) + ' (' + item + ')' for item in doctors_report['most_requested_doctor'] if type(doctor_rows.get(item)) is dict])}")
     print(f"Most requested specialization: {_display(doctors_report['most_requested_specialization'])}")
-    print(f"Doctors by revenue: {_display([doctor_rows[item]['name'] + ' (' + item + ')' for item in doctors_report['doctors_by_revenue'] if type(doctor_rows.get(item)) is dict])}")
+    print(f"Doctors by revenue: {_display([doctor_rows[item].get('name', item) + ' (' + item + ')' for item in doctors_report['doctors_by_revenue'] if type(doctor_rows.get(item)) is dict])}")
     print("Patient report")
     for patient_id, info in patients_report["patients"].items():
         patient = patient_rows.get(patient_id) if type(patient_rows) is dict else None
         name = patient.get("name", patient_id) if type(patient) is dict else patient_id
         print(f"{name} ({patient_id}): appointments {info['appointments']}, completed {info['completed']}, cancelled {info['cancelled']}, charges ${info['total_charges']:.2f}, insurance ${info['insurance_coverage']:.2f}, paid ${info['patient_paid']:.2f}")
-    print(f"Patients by spending: {_display([patient_rows[item]['name'] + ' (' + item + ')' for item in patients_report['patients_by_spending'] if type(patient_rows.get(item)) is dict])}")
-    print(f"Highest spender: {_display([patient_rows[item]['name'] + ' (' + item + ')' for item in patients_report['highest_spender'] if type(patient_rows.get(item)) is dict])}")
-    print(f"Most appointments: {_display([patient_rows[item]['name'] + ' (' + item + ')' for item in patients_report['most_appointments'] if type(patient_rows.get(item)) is dict])}")
-    print(f"No completed appointment: {_display([patient_rows[item]['name'] + ' (' + item + ')' for item in patients_report['no_completed_appointment'] if type(patient_rows.get(item)) is dict])}")
-    print(f"Insured: {_display([patient_rows[item]['name'] + ' (' + item + ')' for item in patients_report['insured_patients'] if type(patient_rows.get(item)) is dict])}")
-    print(f"Seniors: {_display([patient_rows[item]['name'] + ' (' + item + ')' for item in patients_report['senior_patients'] if type(patient_rows.get(item)) is dict])}")
+    print(f"Patients by spending: {_display([patient_rows[item].get('name', item) + ' (' + item + ')' for item in patients_report['patients_by_spending'] if type(patient_rows.get(item)) is dict])}")
+    print(f"Highest spender: {_display([patient_rows[item].get('name', item) + ' (' + item + ')' for item in patients_report['highest_spender'] if type(patient_rows.get(item)) is dict])}")
+    print(f"Most appointments: {_display([patient_rows[item].get('name', item) + ' (' + item + ')' for item in patients_report['most_appointments'] if type(patient_rows.get(item)) is dict])}")
+    print(f"No completed appointment: {_display([patient_rows[item].get('name', item) + ' (' + item + ')' for item in patients_report['no_completed_appointment'] if type(patient_rows.get(item)) is dict])}")
+    print(f"Insured: {_display([patient_rows[item].get('name', item) + ' (' + item + ')' for item in patients_report['insured_patients'] if type(patient_rows.get(item)) is dict])}")
+    print(f"Seniors: {_display([patient_rows[item].get('name', item) + ' (' + item + ')' for item in patients_report['senior_patients'] if type(patient_rows.get(item)) is dict])}")
     report = generate_clinic_report(rows, patient_rows, doctor_rows, prices, settings)
     labels = (("Total Patients", "total_patients"), ("Total Doctors", "total_doctors"), ("Total Appointments", "total_appointments"), ("Completed", "completed"), ("Cancelled", "cancelled"), ("Pending", "pending"))
     dashboard = [f"{label}: {report[key]}" for label, key in labels]
     dashboard.extend((f"Total Consultation Revenue: {report['currency']}{report['consultation_revenue']:.2f}", f"Total Test Revenue: {report['currency']}{report['test_revenue']:.2f}", f"Total Insurance Coverage: {report['currency']}{report['insurance_coverage']:.2f}", f"Total Patient Revenue: {report['currency']}{report['patient_revenue']:.2f}", f"Most Requested Specialization: {_display(report['most_requested_specialization'])}"))
-    highest = [f"{patient_rows[item]['name']} ({item})" for item in report["highest_spending_patient"] if type(patient_rows.get(item)) is dict]
+    highest = [f"{patient_rows[item].get('name', item)} ({item})" for item in report["highest_spending_patient"] if type(patient_rows.get(item)) is dict]
     dashboard.append(f"Highest Spending Patient: {_display(highest)}")
     border = "=" * max(len("CLINIC DASHBOARD"), *(len(line) for line in dashboard))
     print(border)

@@ -39,13 +39,13 @@ def validate_appointment(appointment, patients, doctors, test_prices, check_doct
     if not isinstance(doctor["specialization"], str) or not doctor["specialization"].strip():
         return False, "doctor specialization is invalid"
     fee = doctor["fee"]
-    if type(fee) not in (int, float) or type(fee) is bool or fee != fee or fee < 0 or fee >= float("inf"):
+    if type(fee) not in (int, float) or type(fee) is bool or fee != fee or fee < 0 or fee > MAX_AMOUNT:
         return False, "doctor fee must be a non-negative amount"
     if type(doctor["available"]) is not bool:
         return False, "doctor availability must be boolean"
     if check_doctor_available and not doctor["available"]:
         return False, "doctor is not available"
-    if any(type(price) not in (int, float) or type(price) is bool or price != price or price < 0 or price >= float("inf") for price in test_prices.values()):
+    if any(type(price) not in (int, float) or type(price) is bool or price != price or price < 0 or price > MAX_AMOUNT for price in test_prices.values()):
         return False, "test prices must be non-negative amounts"
     seen = set()
     for test in tests:
@@ -55,3 +55,5 @@ def validate_appointment(appointment, patients, doctors, test_prices, check_doct
             return False, "appointment contains duplicate tests"
         seen.add(test)
     return True, "valid appointment"
+from billing import MAX_AMOUNT
+

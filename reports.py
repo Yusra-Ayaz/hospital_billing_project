@@ -3,6 +3,11 @@ from data import CLINIC_CONFIG, appointments as DEFAULT_APPOINTMENTS, doctors as
 from validators import validate_appointment
 
 
+def _sort_key(value):
+    """Order mixed IDs consistently."""
+    return (type(value).__name__, str(value))
+
+
 def _records(rows, patients, doctors, prices):
     """Return valid rows with unique string IDs."""
     if type(rows) is not list or type(patients) is not dict or type(doctors) is not dict or type(prices) is not dict:
@@ -24,7 +29,8 @@ def _bill(row, patients, doctors, prices, config):
     patient, doctor = patients[row["patient_id"]], doctors[row["doctor_id"]]
     charges = calculate_test_charges(row["tests"], prices)
     settings = config if type(config) is dict else {}
-    senior = type(settings.get("senior_age")) is int and patient["age"] >= settings["senior_age"]
+    senior_age = settings.get("senior_age", CLINIC_CONFIG["senior_age"])
+    senior = type(senior_age) is int and patient["age"] >= senior_age
     return calculate_bill(doctor["fee"], charges, settings, insurance=patient["insurance"], senior_discount=senior)
 
 
@@ -33,7 +39,7 @@ def _top(values):
     if not values or max(values.values(), default=0) <= 0:
         return []
     maximum = max(values.values())
-    return sorted([key for key, value in values.items() if value == maximum])
+    return sorted([key for key, value in values.items() if value == maximum], key=_sort_key)
 
 
 def generate_doctor_report(appointments=DEFAULT_APPOINTMENTS, doctors=DEFAULT_DOCTORS, patients=DEFAULT_PATIENTS, test_prices=DEFAULT_TEST_PRICES, config=CLINIC_CONFIG):
@@ -61,7 +67,7 @@ def generate_doctor_report(appointments=DEFAULT_APPOINTMENTS, doctors=DEFAULT_DO
     for doctor_id, doctor in doctors.items():
         if type(doctor) is dict and isinstance(doctor.get("specialization"), str):
             specialization_counts[doctor["specialization"]] = specialization_counts.get(doctor["specialization"], 0) + report[doctor_id]["appointments"]
-    sorted_by_revenue = sorted(report, key=lambda doctor_id: (-report[doctor_id]["revenue"], doctor_id))
+    sorted_by_revenue = sorted(report, key=lambda doctor_id: (-report[doctor_id]["revenue"], _sort_key(doctor_id)))
     return {"doctors": report, "most_requested_doctor": _top({key: value["appointments"] for key, value in report.items()}),
             "most_requested_specialization": _top(specialization_counts), "doctors_by_revenue": sorted_by_revenue}
 
@@ -80,20 +86,20 @@ def generate_patient_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_
         if row["status"] == "cancelled":
             entry["cancelled"] += 1
         elif row["status"] == "completed":
+            entry["completed"] += 1
             bill = _bill(row, patients, doctors, test_prices, settings)
             if bill is not None:
-                entry["completed"] += 1
                 entry["total_charges"] = _dollars(_cents(entry["total_charges"]) + _cents(bill["subtotal"]))
                 entry["insurance_coverage"] = _dollars(_cents(entry["insurance_coverage"]) + _cents(bill["insurance_coverage"]["total"]))
                 entry["patient_paid"] = _dollars(_cents(entry["patient_paid"]) + _cents(bill["total"]))
     max_count = max((item["appointments"] for item in report.values()), default=0)
     age = settings.get("senior_age", CLINIC_CONFIG["senior_age"])
     return {"patients": report, "highest_spender": _top({key: value["patient_paid"] for key, value in report.items()}),
-            "most_appointments": sorted([key for key, value in report.items() if value["appointments"] == max_count]) if max_count else [],
+            "most_appointments": sorted([key for key, value in report.items() if value["appointments"] == max_count], key=_sort_key) if max_count else [],
             "no_completed_appointment": [key for key, value in report.items() if value["completed"] == 0],
             "insured_patients": [key for key, value in patients.items() if type(value) is dict and value.get("insurance") is True],
             "senior_patients": [key for key, value in patients.items() if type(age) is int and type(value) is dict and type(value.get("age")) is int and value["age"] >= age],
-            "patients_by_spending": sorted(report, key=lambda patient_id: (-report[patient_id]["patient_paid"], patient_id))}
+            "patients_by_spending": sorted(report, key=lambda patient_id: (-report[patient_id]["patient_paid"], _sort_key(patient_id)))}
 
 
 def generate_clinic_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_PATIENTS, doctors=DEFAULT_DOCTORS, test_prices=DEFAULT_TEST_PRICES, config=CLINIC_CONFIG):

@@ -1,11 +1,12 @@
 from copy import deepcopy
 from contextlib import redirect_stdout
 from io import StringIO
+import sys
 from appointments import cancel_appointment, process_appointment
 from billing import calculate_bill, calculate_test_charges, calculate_total
 from data import CLINIC_CONFIG, appointments, doctors, patients, test_prices
 from main import main
-from reports import generate_clinic_report, generate_doctor_report, generate_patient_report
+from reports import _top, generate_clinic_report, generate_doctor_report, generate_patient_report
 from validators import validate_appointment
 
 
@@ -341,7 +342,63 @@ def test_dashboard_totals_exact():
     assert (report["consultation_revenue"], report["test_revenue"], report["insurance_coverage"], report["patient_revenue"]) == (12000.0, 4000.0, 2250.0, 13100.0)
 
 
-def run_tests():
+def test_demo_none_tests_safe():
+    output = StringIO()
+    with redirect_stdout(output):
+        main(appointment_data=[sample(tests=None)])
+    assert "T1 -> REJECTED" in output.getvalue()
+
+
+def test_amount_limit_safe():
+    assert calculate_bill(10 ** 400) is None and calculate_bill(1e308) is None
+    local_doctors = deepcopy(doctors); local_doctors["D001"]["fee"] = 10 ** 10
+    local_prices = dict(test_prices); local_prices["ECG"] = 10 ** 10
+    assert not validate_appointment(sample(), patients, local_doctors, local_prices)[0]
+
+
+def test_mixed_report_keys_sort_safely():
+    mixed_doctors = dict(doctors); mixed_doctors[5] = deepcopy(doctors["D001"])
+    mixed_patients = dict(patients); mixed_patients[5] = deepcopy(patients["P001"])
+    assert generate_doctor_report([], mixed_doctors, patients, test_prices)["doctors_by_revenue"]
+    assert generate_patient_report([], mixed_patients, doctors, test_prices)["patients_by_spending"]
+    assert _top({5: 2, "D001": 2}) == [5, "D001"]
+
+
+def test_invalid_config_keeps_patient_completed_count():
+    report = generate_patient_report([sample()], patients, doctors, test_prices, {})
+    assert report["patients"]["P001"]["completed"] == 1
+
+
+def test_default_senior_age_applies_discount():
+    local = deepcopy(patients); local["P001"]["age"] = 60; local["P001"]["insurance"] = False
+    row = sample()
+    config = dict(CLINIC_CONFIG); config.pop("senior_age")
+    message, _ = process_appointment("T1", [row], local, doctors, test_prices, config)
+    assert "$4500.00" in message
+
+
+def test_invalid_first_duplicate_skipped_consistently():
+    rows = [sample(patient_id="PX"), sample()]
+    message, _ = process_appointment("T1", rows, patients, doctors, test_prices)
+    assert "BILLED" in message
+    assert generate_patient_report(rows, patients, doctors, test_prices)["patients"]["P001"]["completed"] == 1
+
+
+def test_reports_use_configured_currency():
+    output = StringIO()
+    with redirect_stdout(output):
+        main(config=dict(CLINIC_CONFIG, currency="€"))
+    assert "revenue €13350.00" in output.getvalue() and "charges €7500.00" in output.getvalue()
+
+
+def test_test_runner_reports_failures():
+    def fail():
+        raise AssertionError("expected")
+    with redirect_stdout(StringIO()):
+        assert run_tests([fail]) is False
+
+
+def run_tests(test_cases=None):
     tests = [
         test_data_dollars_and_dicts, test_process_unknown_id, test_process_unavailable_doctor,
         test_non_boolean_flags, test_bad_price_and_non_list_tests, test_invalid_amount_rate_tax,
@@ -366,11 +423,22 @@ def run_tests():
         test_doctor_without_name_through_main, test_patient_without_name_through_main,
         test_doctor_numeric_name_through_main, test_patient_numeric_name_through_main,
         test_processed_ids_list_and_tuple, test_processed_ids_invalid, test_custom_rate_precision,
+        test_demo_none_tests_safe, test_amount_limit_safe, test_mixed_report_keys_sort_safely,
+        test_invalid_config_keeps_patient_completed_count, test_default_senior_age_applies_discount,
+        test_invalid_first_duplicate_skipped_consistently, test_reports_use_configured_currency,
+        test_test_runner_reports_failures,
     ]
+    if test_cases is not None:
+        tests = test_cases
     failed = 0
     for test in tests:
         try:
-            test(); print(f"PASS: {test.__name__}")
+            result = test()
+            if result is False:
+                print(f"FAIL: {test.__name__} - returned false")
+                failed += 1
+            else:
+                print(f"PASS: {test.__name__}")
         except Exception as error:
             failed += 1; print(f"FAIL: {test.__name__} - {error}")
     print(f"Results: {len(tests) - failed} passed, {failed} failed")
@@ -378,4 +446,4 @@ def run_tests():
 
 
 if __name__ == "__main__":
-    run_tests()
+    sys.exit(0 if run_tests() else 1)

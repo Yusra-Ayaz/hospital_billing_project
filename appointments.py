@@ -28,7 +28,8 @@ def process_appointment(appointment_id, appointments, patients, doctors, test_pr
         return _message(str(appointment_id), "REJECTED", "Processed IDs must be None, a set, list, or tuple"), set()
     if not isinstance(appointment_id, str) or type(appointments) is not list:
         return _message(str(appointment_id), "REJECTED", "Invalid appointment ID or appointments list"), seen
-    appointment = next((item for item in appointments if type(item) is dict and item.get("appointment_id") == appointment_id), None)
+    matches = [item for item in appointments if type(item) is dict and item.get("appointment_id") == appointment_id]
+    appointment = next((item for item in matches if validate_appointment(item, patients, doctors, test_prices, False)[0]), matches[0] if matches else None)
     if appointment is None:
         return _message(appointment_id, "REJECTED", "Appointment ID does not exist"), seen
     if appointment_id in seen:
@@ -44,7 +45,8 @@ def process_appointment(appointment_id, appointments, patients, doctors, test_pr
         return _message(appointment_id, "REJECTED", "Invalid appointment status"), seen
     patient, doctor = patients[appointment["patient_id"]], doctors[appointment["doctor_id"]]
     charges = calculate_test_charges(appointment["tests"], test_prices)
-    senior = type(config) is dict and type(config.get("senior_age")) is int and patient["age"] >= config["senior_age"]
+    senior_age = config.get("senior_age", CLINIC_CONFIG["senior_age"]) if type(config) is dict else CLINIC_CONFIG["senior_age"]
+    senior = type(senior_age) is int and patient["age"] >= senior_age
     bill = calculate_bill(doctor["fee"], charges, config, insurance=patient["insurance"], senior_discount=senior)
     if bill is None:
         return _message(appointment_id, "REJECTED", "Invalid billing amount or rate"), seen

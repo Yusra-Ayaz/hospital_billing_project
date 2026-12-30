@@ -1,11 +1,16 @@
 from data import CLINIC_CONFIG
 
+MAX_AMOUNT = 1000000000
+
 
 def _cents(value):
     """Return a valid dollar amount in integer cents, or None."""
-    if type(value) not in (int, float) or type(value) is bool or value != value or value < 0 or value >= float("inf"):
+    if type(value) not in (int, float) or type(value) is bool or value != value or value < 0 or value > MAX_AMOUNT:
         return None
-    return int(round(float(value) * 100 + 1e-9))
+    try:
+        return int(round(float(value) * 100 + 1e-9))
+    except (OverflowError, ValueError):
+        return None
 
 
 def _dollars(cents):

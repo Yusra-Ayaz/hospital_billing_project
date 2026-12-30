@@ -23,6 +23,7 @@ def main(appointment_data=None, patient_data=None, doctor_data=None, price_data=
     doctor_rows = doctors if doctor_data is None else doctor_data
     prices = test_prices if price_data is None else price_data
     settings = CLINIC_CONFIG if config is None else config
+    currency = settings.get("currency", CLINIC_CONFIG["currency"]) if type(settings) is dict else CLINIC_CONFIG["currency"]
     print("Processing appointments")
     processed = None
     rows = rows if type(rows) is list else []
@@ -33,7 +34,7 @@ def main(appointment_data=None, patient_data=None, doctor_data=None, price_data=
         )
         print(message)
     demo_rows = [
-        dict(row, tests=row.get("tests", [])[:]) if type(row) is dict else row
+        dict(row, tests=row["tests"][:]) if type(row) is dict and type(row.get("tests")) is list else dict(row) if type(row) is dict else row
         for row in rows
     ]
     demo_rows.append({"appointment_id": "A005", "patient_id": "P999", "doctor_id": "D001", "status": "completed", "tests": []})
@@ -59,7 +60,7 @@ def main(appointment_data=None, patient_data=None, doctor_data=None, price_data=
         print(
             f"{name} ({doctor_id}): appointments {info['appointments']}, "
             f"completed {info['completed']}, cancelled {info['cancelled']}, "
-            f"revenue ${info['revenue']:.2f}, average ${info['average_bill']:.2f}"
+            f"revenue {currency}{info['revenue']:.2f}, average {currency}{info['average_bill']:.2f}"
         )
     print(
         "Most requested doctor: "
@@ -77,9 +78,9 @@ def main(appointment_data=None, patient_data=None, doctor_data=None, price_data=
         print(
             f"{name} ({patient_id}): appointments {info['appointments']}, "
             f"completed {info['completed']}, cancelled {info['cancelled']}, "
-            f"charges ${info['total_charges']:.2f}, "
-            f"insurance ${info['insurance_coverage']:.2f}, "
-            f"paid ${info['patient_paid']:.2f}"
+            f"charges {currency}{info['total_charges']:.2f}, "
+            f"insurance {currency}{info['insurance_coverage']:.2f}, "
+            f"paid {currency}{info['patient_paid']:.2f}"
         )
     print(
         "Patients by spending: "

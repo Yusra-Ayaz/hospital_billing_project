@@ -10,7 +10,7 @@ def _display(items):
 def _named_items(items, records):
     """Format known record IDs with names."""
     return [
-        records[item].get("name", item) + " (" + item + ")"
+        str(records[item].get("name", item)) + " (" + item + ")"
         for item in items
         if type(records.get(item)) is dict
     ]

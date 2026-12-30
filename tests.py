@@ -295,6 +295,24 @@ def test_patient_without_name_through_main():
     assert "P001 (P001)" in output.getvalue()
 
 
+def test_doctor_numeric_name_through_main():
+    local = deepcopy(doctors)
+    local["D001"]["name"] = 123
+    output = StringIO()
+    with redirect_stdout(output):
+        main(doctor_data=local)
+    assert "123 (D001)" in output.getvalue()
+
+
+def test_patient_numeric_name_through_main():
+    local = deepcopy(patients)
+    local["P001"]["name"] = 123
+    output = StringIO()
+    with redirect_stdout(output):
+        main(patient_data=local)
+    assert "123 (P001)" in output.getvalue()
+
+
 def test_processed_ids_list_and_tuple():
     for processed in (["prior"], ("prior",)):
         message, updated = process_appointment("T1", [sample()], patients, doctors, test_prices, processed_ids=processed)
@@ -346,6 +364,7 @@ def run_tests():
         test_no_completed_list_exact, test_most_appointments_list_exact, test_doctor_report_exact,
         test_patient_report_exact, test_dashboard_totals_exact,
         test_doctor_without_name_through_main, test_patient_without_name_through_main,
+        test_doctor_numeric_name_through_main, test_patient_numeric_name_through_main,
         test_processed_ids_list_and_tuple, test_processed_ids_invalid, test_custom_rate_precision,
     ]
     failed = 0

@@ -23,7 +23,7 @@ python3 main.py
 
 Invalid monetary amounts, rates, test lists, or prices return `None` from billing helpers. Insurance and availability fields must be actual booleans.
 
-Run `python3 tests.py` to execute 69 individual test cases covering validation, billing precision, processing, cancellation, reports, input preservation, missing names, and malformed data. The test command exits with a non-zero status if any test fails.
+Run `python3 tests.py` to execute 70 individual test cases covering validation, billing precision, processing, cancellation, reports, input preservation, missing names, and malformed data. The test command exits with a non-zero status if any test fails.
 
 ## LEGB scope notes
 

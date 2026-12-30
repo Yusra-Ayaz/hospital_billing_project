@@ -49,6 +49,7 @@ def generate_doctor_report(appointments=DEFAULT_APPOINTMENTS, doctors=DEFAULT_DO
     test_prices = test_prices if type(test_prices) is dict else {}
     records = _records(appointments, patients, doctors, test_prices)
     report = {key: {"appointments": 0, "completed": 0, "cancelled": 0, "revenue": 0.0, "average_bill": 0.0} for key in doctors}
+    revenue_cents = {key: 0 for key in doctors}
     for row in records:
         entry = report[row["doctor_id"]]
         entry["appointments"] += 1
@@ -58,10 +59,11 @@ def generate_doctor_report(appointments=DEFAULT_APPOINTMENTS, doctors=DEFAULT_DO
             bill = _bill(row, patients, doctors, test_prices, config)
             if bill is not None:
                 revenue = _cents(bill["total"]) + _cents(bill["insurance_coverage"]["total"])
-                entry["revenue"] = _dollars(_cents(entry["revenue"]) + revenue)
-    for entry in report.values():
+                revenue_cents[row["doctor_id"]] += revenue
+    for doctor_id, entry in report.items():
+        entry["revenue"] = _dollars(revenue_cents[doctor_id])
         if entry["completed"]:
-            total_cents = _cents(entry["revenue"])
+            total_cents = revenue_cents[doctor_id]
             entry["average_bill"] = _dollars((total_cents * 2 + entry["completed"]) // (2 * entry["completed"]))
     specialization_counts = {}
     for doctor_id, doctor in doctors.items():
@@ -80,6 +82,7 @@ def generate_patient_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_
     settings = config if type(config) is dict else {}
     records = _records(appointments, patients, doctors, test_prices)
     report = {key: {"appointments": 0, "completed": 0, "cancelled": 0, "total_charges": 0.0, "insurance_coverage": 0.0, "patient_paid": 0.0} for key in patients}
+    totals_cents = {key: {"total_charges": 0, "insurance_coverage": 0, "patient_paid": 0} for key in patients}
     for row in records:
         entry = report[row["patient_id"]]
         entry["appointments"] += 1
@@ -89,9 +92,13 @@ def generate_patient_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_
             entry["completed"] += 1
             bill = _bill(row, patients, doctors, test_prices, settings)
             if bill is not None:
-                entry["total_charges"] = _dollars(_cents(entry["total_charges"]) + _cents(bill["subtotal"]))
-                entry["insurance_coverage"] = _dollars(_cents(entry["insurance_coverage"]) + _cents(bill["insurance_coverage"]["total"]))
-                entry["patient_paid"] = _dollars(_cents(entry["patient_paid"]) + _cents(bill["total"]))
+                totals = totals_cents[row["patient_id"]]
+                totals["total_charges"] += _cents(bill["subtotal"])
+                totals["insurance_coverage"] += _cents(bill["insurance_coverage"]["total"])
+                totals["patient_paid"] += _cents(bill["total"])
+    for patient_id, totals in totals_cents.items():
+        for field, cents in totals.items():
+            report[patient_id][field] = _dollars(cents)
     max_count = max((item["appointments"] for item in report.values()), default=0)
     age = settings.get("senior_age", CLINIC_CONFIG["senior_age"])
     return {"patients": report, "highest_spender": _top({key: value["patient_paid"] for key, value in report.items()}),

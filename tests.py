@@ -384,6 +384,19 @@ def test_invalid_first_duplicate_skipped_consistently():
     assert generate_patient_report(rows, patients, doctors, test_prices)["patients"]["P001"]["completed"] == 1
 
 
+def test_report_totals_can_exceed_amount_limit():
+    local_patients = {"P001": dict(patients["P001"], age=30, insurance=False)}
+    local_doctors = {"D001": dict(doctors["D001"], fee=600000000)}
+    rows = [sample(appointment_id="T1"), sample(appointment_id="T2")]
+    config = {"consultation_cover": 0, "test_cover": 0, "senior_discount": 0, "tax_rate": 0, "currency": "$"}
+    doctor = generate_doctor_report(rows, local_doctors, local_patients, {}, config)["doctors"]["D001"]
+    patient = generate_patient_report(rows, local_patients, local_doctors, {}, config)["patients"]["P001"]
+    clinic = generate_clinic_report(rows, local_patients, local_doctors, {}, config)
+    assert doctor["revenue"] == 1200000000.0 and doctor["average_bill"] == 600000000.0
+    assert patient["total_charges"] == 1200000000.0 and patient["patient_paid"] == 1200000000.0
+    assert clinic["consultation_revenue"] == 1200000000.0 and clinic["patient_revenue"] == 1200000000.0
+
+
 def test_reports_use_configured_currency():
     output = StringIO()
     with redirect_stdout(output):
@@ -426,7 +439,7 @@ def run_tests(test_cases=None):
         test_demo_none_tests_safe, test_amount_limit_safe, test_mixed_report_keys_sort_safely,
         test_invalid_config_keeps_patient_completed_count, test_default_senior_age_applies_discount,
         test_invalid_first_duplicate_skipped_consistently, test_reports_use_configured_currency,
-        test_test_runner_reports_failures,
+        test_test_runner_reports_failures, test_report_totals_can_exceed_amount_limit,
     ]
     if test_cases is not None:
         tests = test_cases

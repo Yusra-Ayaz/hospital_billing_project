@@ -1,3 +1,6 @@
+from billing import MAX_AMOUNT
+
+
 def validate_appointment(appointment, patients, doctors, test_prices, check_doctor_available=True):
     """Validate an appointment and related records."""
     if type(appointment) is not dict:
@@ -55,5 +58,4 @@ def validate_appointment(appointment, patients, doctors, test_prices, check_doct
             return False, "appointment contains duplicate tests"
         seen.add(test)
     return True, "valid appointment"
-from billing import MAX_AMOUNT
 

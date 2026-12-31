@@ -23,7 +23,8 @@ def main(appointment_data=None, patient_data=None, doctor_data=None, price_data=
     doctor_rows = doctors if doctor_data is None else doctor_data
     prices = test_prices if price_data is None else price_data
     settings = CLINIC_CONFIG if config is None else config
-    currency = settings.get("currency", CLINIC_CONFIG["currency"]) if type(settings) is dict else CLINIC_CONFIG["currency"]
+    currency_value = settings.get("currency") if type(settings) is dict else None
+    currency = currency_value if isinstance(currency_value, str) and currency_value else CLINIC_CONFIG["currency"]
     print("Processing appointments")
     processed = None
     rows = rows if type(rows) is list else []

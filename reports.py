@@ -128,4 +128,5 @@ def generate_clinic_report(appointments=DEFAULT_APPOINTMENTS, patients=DEFAULT_P
             "insurance_coverage": _dollars(sum(_cents(bill["insurance_coverage"]["total"]) for bill in bills)),
             "patient_revenue": _dollars(sum(_cents(bill["total"]) for bill in bills)),
             "most_requested_specialization": doc_report["most_requested_specialization"],
-            "highest_spending_patient": patient_report["highest_spender"], "currency": settings.get("currency", CLINIC_CONFIG["currency"])}
+            "highest_spending_patient": patient_report["highest_spender"],
+            "currency": settings.get("currency") if isinstance(settings.get("currency"), str) and settings.get("currency") else CLINIC_CONFIG["currency"]}

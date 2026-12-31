@@ -94,4 +94,4 @@ def calculate_bill(consultation_fee, test_charges=0.0, config=CLINIC_CONFIG, **o
     return {"consultation_fee": _dollars(consultation), "test_charges": _dollars(tests), "subtotal": _dollars(subtotal),
             "insurance_coverage": coverage, "senior_discount": _dollars(discount),
             "taxable_amount": _dollars(taxable), "tax": _dollars(tax), "total": _dollars(taxable + tax),
-            "currency": config.get("currency", CLINIC_CONFIG["currency"])}
+            "currency": config.get("currency") if isinstance(config.get("currency"), str) and config.get("currency") else CLINIC_CONFIG["currency"]}

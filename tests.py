@@ -404,6 +404,16 @@ def test_reports_use_configured_currency():
     assert "revenue €13350.00" in output.getvalue() and "charges €7500.00" in output.getvalue()
 
 
+def test_invalid_currency_uses_default():
+    for currency in (None, "", 7):
+        config = dict(CLINIC_CONFIG, currency=currency)
+        assert calculate_bill(100, config=config)["currency"] == CLINIC_CONFIG["currency"]
+        output = StringIO()
+        with redirect_stdout(output):
+            main(config=config)
+        assert f"revenue {CLINIC_CONFIG['currency']}13350.00" in output.getvalue()
+
+
 def test_test_runner_reports_failures():
     def fail():
         raise AssertionError("expected")
@@ -439,6 +449,7 @@ def run_tests(test_cases=None):
         test_demo_none_tests_safe, test_amount_limit_safe, test_mixed_report_keys_sort_safely,
         test_invalid_config_keeps_patient_completed_count, test_default_senior_age_applies_discount,
         test_invalid_first_duplicate_skipped_consistently, test_reports_use_configured_currency,
+        test_invalid_currency_uses_default,
         test_test_runner_reports_failures, test_report_totals_can_exceed_amount_limit,
     ]
     if test_cases is not None:
